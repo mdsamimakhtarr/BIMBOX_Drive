@@ -1,0 +1,10 @@
+node_modules/
+electron/
+.env
+.DS_Store
+dist/
+build/
+*.exe
+*.log
+.vscode/
+.idea/
