@@ -82,7 +82,7 @@ function getPublicId(filePath) {
   return `${SYNC_ROOT}/${relativePath}`;
 }
 
-/* ================= UPLOAD IN CLOUD  ================= */
+// Upload in cloud 
 exports.uploadFile = async (filePath) => {
   const publicId = getPublicId(filePath);
 
@@ -97,7 +97,8 @@ exports.uploadFile = async (filePath) => {
   console.log("Uploaded:", publicId);
 };
 
-/* ================= DELETE  FROM CLOUD =================  */
+
+// Delete from cloud
 exports.deleteFile = async (filePath) => {
   const publicId = getPublicId(filePath);
 
@@ -109,3 +110,5 @@ exports.deleteFile = async (filePath) => {
 
   console.log("Cloudinary delete result:", result);
 };
+
+

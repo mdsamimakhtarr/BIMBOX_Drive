@@ -1,525 +1,4 @@
-
-// // for run project : PS D:\OneDrivefinal\electron> npm start
-// //  Download Visual Studio Build Tools for download build tools 
-// // old code 
-
-// const { app, BrowserWindow } = require("electron");
-// const path = require("path");
-// const chokidar = require("chokidar");
-
-// const { uploadFile, deleteFile } = require("./cloudinary");
-
-// const SYNC_DIR = path.join(__dirname, "..", "sync-folder");
-
-// function createWindow() {
-//   const win = new BrowserWindow({
-//     width: 800,
-//     height: 600,
-//   });
-
-//   //  Native addon (already working)
-//   const addon = require(path.join(
-//     __dirname,
-//     "..",
-//     "native",
-//     "build",
-//     "Release",
-//     "addon.node"
-//   ));
-//   console.log("Native addon loaded:", addon);
-
-//   win.loadURL("data:text/html,<h2>OneDrive Sync Running...</h2>");
-
-//   startSyncWatcher();
-// }
-
-// function startSyncWatcher() {
-//   console.log(" Watching:", SYNC_DIR);
-
-//   const watcher = chokidar.watch(SYNC_DIR, {
-//     persistent: true,
-//     ignoreInitial: false,
-//     depth: 99,
-//   });
-
-
-//   watcher.on("add", async (filePath) => {
-//     if (!isValidFile(filePath)) return;
-
-//     try {
-//       console.log(" File added:", filePath);
-//       await uploadFile(filePath);
-//     } catch (err) {
-//       console.error(" Add handler error:", err);
-//     }
-//   });
-
-//   watcher.on("change", async (filePath) => {
-//     if (!isValidFile(filePath)) return;
-
-//     try {
-//       console.log(" File changed:", filePath);
-//       await uploadFile(filePath);
-//     } catch (err) {
-//       console.error(" Change handler error:", err);
-//     }
-//   });
-
-//   watcher.on("unlink", async (filePath) => {
-//     try {
-//       console.log(" File deleted locally:", filePath);
-//       await deleteFile(filePath);
-//     } catch (err) {
-//       console.error(" Delete handler error:", err);
-//     }
-//   });
-// } 
-
-// //  THIS WAS MISSING
-
-// function isValidFile(filePath) {
-//   return [".txt", ".pdf", ".docx"].includes(path.extname(filePath));
-// }
-
-// app.whenReady().then(createWindow);
-
-
-// // Write a Windows Shell Extension DLL that is loaded by File Explorer to monitor files/folders.The DLL checks the sync status (syncing, ✅, error) and exposes it to Explorer via shell overlay/icon logic
-
-
-//=======================================================================//
-
-
-
-
-
-// const { app, BrowserWindow } = require("electron");
-// const path = require("path");
-// const chokidar = require("chokidar");
-// const fs = require("fs");
-// const sync = require("../assets/sync.ico")
-
-// const { uploadFile, deleteFile } = require("./cloudinary");
-
-// const SYNC_DIR = path.join(__dirname, "..", "sync-folder");
-
-// function createWindow() {
-//   const win = new BrowserWindow({
-//     width: 800,
-//     height: 600,
-//   });
-
-//   const addon = require(
-//     path.join(__dirname, "..", "native", "build", "Release", "addon.node"),
-//   );
-//   console.log("Native addon loaded:", addon);
-
-//   win.loadURL("data:text/html,<h2>OneDrive Sync Running...</h2>");
-
-//   startSyncWatcher();
-// }
-
-// function startSyncWatcher() {
-//   console.log(" Watching:", SYNC_DIR);
-
-//   const watcher = chokidar.watch(SYNC_DIR, {
-//     persistent: true,
-//     ignoreInitial: false,
-//     depth: 99,
-
-//     // ✅ VERY IMPORTANT
-//     ignored: /\.(syncing|✅|error)$/,
-//   });
-
-//   watcher.on("add", handleUpload);
-//   watcher.on("change", handleUpload);
-//   watcher.on("unlink", handleDelete);
-// }
-
-// /* ===================== */
-// /*  STATUS HANDLERS      */
-// /* ===================== */
-
-// async function handleUpload(filePath) {
-//   if (!isValidFile(filePath)) return;
-
-//   try {
-//     console.log(" Uploading:", filePath);
-//     setSyncing(filePath);
-
-//     await uploadFile(filePath);
-
-//     setSynced(filePath); // 👈 this file MUST stay
-//   } catch (err) {
-//     console.error(" Upload error:", err);
-//     setError(filePath);
-//   }
-// }
-
-// async function handleDelete(filePath) {
-//   if (!isValidFile(filePath)) return;
-
-//   try {
-//     console.log(" Deleting:", filePath);
-//     clearStatus(filePath);
-//     await deleteFile(filePath);
-//   } catch (err) {
-//     console.error(" Delete error:", err);
-//   }
-// }
-
-// /* ===================== */
-// /*  STATUS FILE LOGIC    */
-// /* ===================== */
-
-// function setSyncing(filePath) {
-//   clearStatus(filePath);
-//   fs.writeFileSync(filePath + ".syncing", "");
-// }
-
-// function setSynced(filePath) {
-//   clearStatus(filePath);
-
-//   // ✅ DO NOT DELETE THIS LATER
-//   fs.writeFileSync(filePath + ".✅", "");
-// }
-
-// function setError(filePath) {
-//   clearStatus(filePath);
-//   fs.writeFileSync(filePath + ".error", "");
-// }
-
-// function clearStatus(filePath) {
-//   [".syncing", ".error"].forEach((ext) => {
-//     const f = filePath + ext;
-//     if (fs.existsSync(f)) fs.unlinkSync(f);
-//   });
-
-//   // ❌ DO NOT delete .✅ here
-// }
-
-// /* ===================== */
-
-// function isValidFile(filePath) {
-//   const ext = path.extname(filePath);
-
-//   // allow only real user files
-//   if (![".txt", ".pdf", ".docx"].includes(ext)) return false;
-
-//   // ignore status files completely
-//   if (
-//     filePath.endsWith(".syncing") ||
-//     filePath.endsWith(".", sync) ||
-//     filePath.endsWith(".error")
-//   ) {
-//     return false;
-//   }
-
-//   return true;
-// }
-
-// app.whenReady().then(createWindow);
-
-// ------------------------------------------------------------------ New Code ______________________________________________________________________
-
-
-// const { app, BrowserWindow } = require("electron");
-// const path = require("path");
-// const chokidar = require("chokidar");
-// const fs = require("fs");
-
-// const { uploadFile, deleteFile } = require("./cloudinary");
-
-// const SYNC_DIR = path.join(__dirname, "..", "sync-folder");
-
-// function createWindow() {
-//   const win = new BrowserWindow({
-//     width: 800,
-//     height: 600,
-//   });
-
-//   // Load native addon (for overlay icons in Explorer if implemented)
-
-//   const addon = require(
-//     path.join(__dirname, "..", "native", "build", "Release", "addon.node"),
-//   );
-//   console.log("Native addon loaded:", addon);
-
-//   win.loadURL("data:text/html,<h2>BimBox Sync Running...</h2>");
-
-//   startSyncWatcher();
-// }
-
-// function startSyncWatcher() {
-//   console.log("Watching:", SYNC_DIR);
-
-//   const watcher = chokidar.watch(SYNC_DIR, {
-//     persistent: true,
-//     ignoreInitial: false,
-//     depth: 99,
-//     // Ignore status files completely
-//     ignored: /\.(syncing|✅|error)$/,
-//   });
-
-//   watcher.on("add", handleUpload);
-//   watcher.on("change", handleUpload);
-//   watcher.on("unlink", handleDelete);
-// }
-
-// /*  STATUS HANDLERS  */
-// async function handleUpload(filePath) {
-//   if (!isValidFile(filePath)) return;
-
-//   try {
-//     console.log("Uploading:", filePath);
-//     setSyncing(filePath);
-
-//     await uploadFile(filePath);
-
-//     setSynced(filePath);  // must stay  
-//   } catch (err) {
-//     console.error("Upload error:", err);
-//     setError(filePath);
-//   }
-// }
-
-// async function handleDelete(filePath) {
-//   if (!isValidFile(filePath)) return;
-
-//   try {
-//     console.log("Deleting:", filePath);
-//     clearStatus(filePath);
-//     await deleteFile(filePath);
-//   } catch (err) {
-//     console.error("Delete error:", err);
-//   }
-// }
-//  /*    STATUS FILE LOGIC   */
-// function setSyncing(filePath) {
-//   clearStatus(filePath);
-//   fs.writeFileSync(filePath + ".syncing", "");
-// }
-
-// function setSynced(filePath) {
-//   clearStatus(filePath);
-//   fs.writeFileSync(filePath + ".✅", "");
-// }
-
-// function setError(filePath) {
-//   clearStatus(filePath);
-//   fs.writeFileSync(filePath + ".error", " ");
-// }
-
-// function clearStatus(filePath) {
-//   [".syncing", ".error"].forEach((ext) => {
-//     const f = filePath + ext;
-//     if (fs.existsSync(f)) fs.unlinkSync(f);
-//   });
-
-// }
-
-// function isValidFile(filePath) {
-//   const ext = path.extname(filePath).toLowerCase();
-
-//   // Only allow real user files
-//   if (![".txt", ".pdf", ".docx"].includes(ext)) return false;
-
-//   // Ignore status files completely
-
-//   if (
-//     filePath.endsWith(".syncing") ||
-//     filePath.endsWith(".error") ||
-//     filePath.endsWith(".✅")
-//   ) {
-//     return false;
-//   }
-
-//   return true;
-// }
-
-
-// /*     == == == == == == == == == == ==     */
-
-// app.whenReady().then(createWindow);
-
-
-// =====================================
-// 1st step u need to 
-// Unregister DLL
-// in cmd run as adminstration
-// regsvr32 /u "C:\Users\mdsam\source\repos\SyncOverlay\Release\SyncOverlayIcon.dll"
-
-
-
-// 2nd step
-// Restart Windows Explorer
-// For the icon overlay to take effect:
-// taskkill /f /im explorer.exe
-// start explorer.exe
-
-
- // 3rd  step 
-// build the project
-
-
-// 4th step u need to 
-// register DLL
-// in cmd run as adminstration
-
-// regsvr32 "C:\Users\mdsam\source\repos\SyncOverlay\Release\SyncOverlayIcon.dll"
-
-
-
-
-// 5th step
-// Restart Windows Explorer
-
-// For the icon overlay to take effect:
-
-// taskkill /f /im explorer.exe
-// start explorer.exe
-
-
-// window explorer sycniconlayer path
-
-// Computer\HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\ShellIconOverlayIdentifiers\zzz_DropboxExt05
-
-
-
-// Computer\HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Desktop\NameSpace
-
-
-
-// https://learn.microsoft.com/en-us/answers/questions/2777426/icon-overlays-in-windows-10?utm_source=chatgpt.com
-
-
-
-
-
-// __________________________________________ new code _________________________________________________________
-
-
-// const { app, BrowserWindow } = require("electron");
-// const path = require("path");
-// const chokidar = require("chokidar");
-// const fs = require("fs");
-
-// const { uploadFile, deleteFile } = require("./cloudinary");
-
-// //  Folder name changed here
-// const SYNC_DIR = path.join(__dirname, "..", "BIMBOX");
-
-// function createWindow() {
-//   const win = new BrowserWindow({
-//     width: 800,
-//     height: 600,
-//   });
-
-//   //  Load native  addon
-//   const addon = require(
-//     path.join(__dirname, "..", "native", "build", "Release", "addon.node"),
-//   );
-//   console.log("Native addon loaded:", addon);
-
-//   //  Optional text update
-//   win.loadURL("data:text/html,<h2>BIMBOX Sync Running Now ...</h2>");
-
-//   startSyncWatcher();
-// }
-
-// function startSyncWatcher() {
-//   console.log("Watching:", SYNC_DIR);
-
-//   const watcher = chokidar.watch(SYNC_DIR, {
-//     persistent: true,
-//     ignoreInitial: false,
-//     depth: 99,
-//     ignored: /\.(syncing|✅|error)$/,
-//   });
-
-//   watcher.on("add", handleUpload);
-//   watcher.on("change", handleUpload);
-//   watcher.on("unlink", handleDelete);
-// }
-
-// /* STATUS HANDLERS */
-// async function handleUpload(filePath) {
-//   if (!isValidFile(filePath)) return;
-
-//   try {
-//     console.log("Uploading:", filePath);
-//     setSyncing(filePath);
-
-//     await uploadFile(filePath);
-
-//     setSynced(filePath); // must stay
-//   } catch (err) {
-//     console.error("Upload error:", err);
-//     setError(filePath);
-//   }
-// }
-
-// async function handleDelete(filePath) {
-//   if (!isValidFile(filePath)) return;
-
-//   try {
-//     console.log("Deleting:", filePath);
-//     clearStatus(filePath);
-//     await deleteFile(filePath);
-//   } catch (err) {
-//     console.error("Delete error:", err);
-//   }
-// }
-
-// /* STATUS FILE LOGIC */
-// function setSyncing(filePath) {
-//   clearStatus(filePath);
-//   fs.writeFileSync(filePath + ".syncing", "");
-// }
-
-// function setSynced(filePath) {
-//   clearStatus(filePath);
-//   fs.writeFileSync(filePath + ".✅", "");
-// }
-
-// function setError(filePath) {
-//   clearStatus(filePath);
-//   fs.writeFileSync(filePath + ".error", " ");
-// }
-
-// function clearStatus(filePath) {
-//   [".syncing", ".error"].forEach((ext) => {
-//     const f = filePath + ext;
-//     if (fs.existsSync(f)) fs.unlinkSync(f);
-//   });
-// }
-
-// function isValidFile(filePath) {
-//   const ext = path.extname(filePath).toLowerCase();
-
-//   if (![".txt", ".pdf", ".docx"].includes(ext)) return false;
-
-//   if (
-//     filePath.endsWith(".syncing") ||
-//     filePath.endsWith(".error") ||
-//     filePath.endsWith(".✅")
-//   ) {
-//     return false;
-//   }
-
-//   return true;
-// }
-
-// app.whenReady().then(createWindow);
-
-// Connect and display sync overlay icons in Windows Explorer to visually represent file states: Syncing, Successfully Synced, and Sync Error.
-// https://github.com/larspehrsson/ShellIconOverlayIdentifiers  ----> sync overlay icon get priority for giving  name convection smartly
-
-
-
-// _______________________________________________  New code ___________________________________________________
-
-const { app, BrowserWindow } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog } = require("electron");
 const path = require("path");
 const chokidar = require("chokidar");
 const fs = require("fs");
@@ -529,118 +8,203 @@ const { uploadFile, deleteFile } = require("./cloudinary");
 // Sync folder
 const SYNC_DIR = path.join(__dirname, "..", "BIMBOX");
 
+let mainWindow;
+
+/* ---------------- CREATE WINDOW ---------------- */
 function createWindow() {
-  const win = new BrowserWindow({
-    width: 800,
-    height: 600,
+  mainWindow = new BrowserWindow({
+    width: 1000,
+    height: 700,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
   });
 
-  //  Native addon
-  const addon = require(
-    path.join(__dirname, "..", "native", "build", "Release", "addon.node")
-  );
-  console.log("Native addon loaded:", addon);   // Native addon loaded 
+  mainWindow.loadURL("http://localhost:5173");
 
-  win.loadURL("data:text/html,<h2>BIMBOX Sync Running Now ...</h2>");
   startSyncWatcher();
 }
 
-// watcher function when the project will run it watching the folder 
+/* ---------------- FILE SELECT DIALOG ---------------- */
+ipcMain.handle("select-file", async () => {
+  const result = await dialog.showOpenDialog({
+    properties: ["openFile"],
+    filters: [
+      { name: "Supported Files", extensions: ["txt", "pdf", "docx"] },
+    ],
+  });
 
+  if (result.canceled) return null;
+
+  const selectedPath = result.filePaths[0];
+  const fileName = path.basename(selectedPath);
+  const fileBuffer = fs.readFileSync(selectedPath);
+
+  return {
+    name: fileName,
+    data: fileBuffer,
+  };
+});
+
+/* ---------------- IPC SAVE FILE ---------------- */
+ipcMain.handle("save-file", async (_, file) => {
+  try {
+    if (!fs.existsSync(SYNC_DIR)) {
+      fs.mkdirSync(SYNC_DIR, { recursive: true });
+    }
+
+    const filePath = path.join(SYNC_DIR, file.name);
+
+    fs.writeFileSync(filePath, file.data);
+
+    return { success: true };
+  } catch (err) {
+    console.error("Save error:", err);
+    return { success: false, error: err.message };
+  }
+});
+
+/* ---------------- IPC HELPER ---------------- */
+function sendStatus(data) {
+  if (mainWindow && mainWindow.webContents) {
+    mainWindow.webContents.send("sync-status", data);
+  }
+}
+
+/* ---------------- WATCHER ---------------- */
 function startSyncWatcher() {
-  console.log("Watching:", SYNC_DIR); // it's watching the sync folder
+  if (!fs.existsSync(SYNC_DIR)) {
+    fs.mkdirSync(SYNC_DIR, { recursive: true });
+  }
+
+  console.log("Watching:", SYNC_DIR);
 
   const watcher = chokidar.watch(SYNC_DIR, {
     persistent: true,
     ignoreInitial: false,
-    depth: 99,     // depth 99  is used for nested file syncing  to cloud 
-    ignored: /\.(syncing|✅|error)$/,
+    depth: 99,
+    ignored: /\.(🔄|✅|❌)$/,
   });
 
-  watcher.on("add", handleUpload);
-  watcher.on("change", handleUpload);
+  // 🆕 New File
+  watcher.on("add", (filePath) => {
+    handleUpload(filePath, "added");
+  });
+
+  // 🆕 Modified File
+  watcher.on("change", (filePath) => {
+    handleUpload(filePath, "changed");
+  });
+
   watcher.on("unlink", handleDelete);
 }
 
-// Here we handle the upload function , file will upload in the cloud 
-async function handleUpload(filePath) {
+/* ---------------- UPLOAD ---------------- */
+async function handleUpload(filePath, type = "added") {
   if (!isValidFile(filePath)) return;
 
   try {
     console.log("Uploading:", filePath);
 
+    // 🆕 If file modified → first show "file-changed"
+    if (type === "changed") {
+      sendStatus({ file: filePath, status: "file-changed" });
+
+      // Small delay so user can see change state
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+
     setSyncing(filePath);
+    sendStatus({ file: filePath, status: "syncing" });
 
     await uploadFile(filePath);
 
     setSynced(filePath);
+    sendStatus({ file: filePath, status: "success" });
+
   } catch (err) {
     console.error("Upload error:", err);
+
     setError(filePath);
+    sendStatus({
+      file: filePath,
+      status: "error",
+      message: err.message,
+    });
   }
-}
-// Handle the delete code here 
-async function handleDelete(filePath) {
-  //  ignore status files   
-  if (
-    filePath.endsWith(".syncing") ||
-    filePath.endsWith(".error") ||
-    filePath.endsWith(".✅")
-  ) {
-    return;
-  }
-  try {
-    console.log("Deleting:", filePath);
-    await deleteFile(filePath);
-  } catch (err) {
-    console.error("Delete error:", err);
-  }
-}
-// Syncing here when file or .txt go to cloud 
-function setSyncing(filePath) {
-  clearStatus(filePath);
-  fs.writeFileSync(filePath + ".syncing", "");
 }
 
+/* ---------------- DELETE ---------------- */
+async function handleDelete(filePath) {
+  if (
+    filePath.endsWith(".🔄") ||
+    filePath.endsWith(".❌") ||
+    filePath.endsWith(".✅")
+  ) return;
+
+  try {
+    console.log("Deleting:", filePath);
+
+    await deleteFile(filePath);
+    clearStatus(filePath);
+
+    sendStatus({ file: filePath, status: "deleted" });
+
+  } catch (err) {
+    console.error("Delete error:", err);
+
+    sendStatus({
+      file: filePath,
+      status: "delete-error",
+    });
+  }
+}
+
+/* ---------------- STATUS FILE HELPERS ---------------- */
+function setSyncing(filePath) {
+  clearStatus(filePath);
+  fs.writeFileSync(filePath + ".🔄", "");
+}
 
 function setSynced(filePath) {
   clearStatus(filePath);
   fs.writeFileSync(filePath + ".✅", "");
 }
 
-// function for handle error 
 function setError(filePath) {
   clearStatus(filePath);
-  fs.writeFileSync(filePath + ".error", "");
+  fs.writeFileSync(filePath + ".❌", "");
 }
-// 
+
 function clearStatus(filePath) {
-  [".syncing", ".error", ".✅"].forEach((ext) => {
+  [".🔄", ".❌", ".✅"].forEach((ext) => {
     const f = filePath + ext;
     if (fs.existsSync(f)) fs.unlinkSync(f);
   });
 }
 
-// check the file is Valid file or not if the file is txt || pdf || docx only  those files are allowed 
+/* ---------------- VALIDATION ---------------- */
 function isValidFile(filePath) {
   const ext = path.extname(filePath).toLowerCase();
 
   if (![".txt", ".pdf", ".docx"].includes(ext)) return false;
 
   if (
-    filePath.endsWith(".syncing") ||
-    filePath.endsWith(".error") ||
+    filePath.endsWith(".🔄") ||
+    filePath.endsWith(".❌") ||
     filePath.endsWith(".✅")
-  ) {
-    return false;
-  }
+  ) return false;
 
   return true;
 }
- 
+
+/* ---------------- APP READY ---------------- */
 app.whenReady().then(createWindow);
 
-
-// https://stackoverflow.com/questions/72200960/in-my-shell-namespace-extension-context-menu-differs-from-the-default-onenew
-
-// The Shell Namespace Extension and Icon Overlay Identifier were implemented successfully, and the build process completed without errors
+app.on("window-all-closed", () => {
+  if (process.platform !== "darwin") {
+    app.quit();
+  }
+});
