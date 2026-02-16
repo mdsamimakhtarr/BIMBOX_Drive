@@ -1,0 +1,221 @@
+const File = require("../models/File");
+const cloudinary = require("../config/cloudinary");
+const path = require("path");
+const fs = require("fs");
+
+// upload file api
+exports.uploadByPath = async (req, res) => {
+  try {
+    const { filePath } = req.body;
+
+    if (!filePath) {
+      return res.status(400).json({
+        success: false,
+        message: "filePath is required",
+      });
+    }
+
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({
+        success: false,
+        message: "File not found on given path",
+      });
+    }
+
+    const fileName = path.basename(filePath);
+
+    // Upload to Cloudinary
+    const result = await cloudinary.uploader.upload(filePath, {
+      resource_type: "auto",
+      folder: "BIMBOX",
+    });
+
+    // Check existing file
+    let existing = await File.findOne({ name: fileName });
+
+    if (existing) {
+      existing.version += 1;  // increment file version while updating a new version 
+      existing.status = "success";   // show success after syncing
+      existing.cloudinaryUrl = result.secure_url;
+      await existing.save();
+    } else {
+      await File.create({
+        name: fileName,
+        path: filePath,
+        version: 1,
+        status: "success",
+        cloudinaryUrl: result.secure_url,
+      });
+    }
+
+    res.json({
+      success: true,
+      url: result.secure_url,
+    });
+
+  } catch (error) {
+    console.error("Upload error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+
+//delete file api
+
+exports.deleteFile = async (req, res) => {
+  try {
+    const { name } = req.params;
+
+    const file = await File.findOne({ name });
+
+    if (!file) {
+      return res.status(404).json({
+        success: false,
+        message: "File not found",
+      });
+    }
+
+    // Delete from Cloudinary
+    await cloudinary.uploader.destroy(`BIMBOX/${name}`);
+
+    // Delete from DB
+    await File.deleteOne({ name });
+
+    res.json({
+      success: true,
+      message: "File deleted successfully",
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+// get file controllers api 
+
+exports.getFiles = async (req, res) => {
+  try {
+    const files = await File.find().sort({ updatedAt: -1 });
+    res.json(files);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+
+// file uploaded 
+
+exports.uploadFile = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "No file uploaded",
+      });
+    }
+
+    const result = await cloudinary.uploader.upload(req.file.path, {
+      resource_type: "auto",
+      folder: "BIMBOX",
+    });
+
+    const existing = await File.findOne({ name: req.file.originalname });
+
+    if (existing) {
+      existing.version += 1;
+      existing.status = "success";
+      existing.cloudinaryUrl = result.secure_url;
+      await existing.save();
+    } else {
+      await File.create({
+        name: req.file.originalname,
+        // path: req.file.path,
+        path: path.join("D:/BIMBOX-Desktop/BIMBOX", req.file.originalname),
+
+        version: 1,
+        status: "success",
+        cloudinaryUrl: result.secure_url,
+      });
+    }
+
+    res.json({
+      success: true,
+      url: result.secure_url,
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+// sync file Api 
+exports.syncFile = async (req, res) => {
+  try {
+    const { name } = req.params;
+
+    const file = await File.findOne({ name });
+
+    if (!file) {
+      return res.status(404).json({
+        success: false,
+        message: "File not found",
+      });
+    }
+
+    const result = await cloudinary.uploader.upload(file.path, {
+      resource_type: "auto",
+      folder: "BIMBOX",
+    });
+
+    file.version += 1;
+    file.status = "success";
+    file.cloudinaryUrl = result.secure_url;
+
+    await file.save();
+
+    res.json({
+      success: true,
+      message: "File synced successfully",
+    });
+
+  } catch (error) {
+    console.error("Sync error:", error);
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+
+
+
+/* Api for testing
+
+
+http://localhost:5000/api/files  // Get 
+
+http://localhost:5000/api/files/upload-path  // psot 
+
+ http://localhost:5000/api/files/hello.txt   // Delete 
+
+
+
+
+
+*/
+
+
+
+
+

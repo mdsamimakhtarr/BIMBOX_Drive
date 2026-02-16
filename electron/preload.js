@@ -1,18 +1,12 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
-contextBridge.exposeInMainWorld("electron", {
-  // Open file dialog
-  selectFile: () => ipcRenderer.invoke("select-file"),
+contextBridge.exposeInMainWorld("electronAPI", {
+  onSyncStatus: (callback) =>
+    ipcRenderer.on("sync-status", (_, data) => callback(data)),
+  // after sync Api fire 
+   markSynced: (filePath) =>
+    ipcRenderer.send("mark-synced", filePath),
 
-  // Save file from React to Electron (disk)
-  saveFile: (file) => ipcRenderer.invoke("save-file", file),
-
-  // Listen for sync status updates
-  onSyncStatus: (callback) => {
-    ipcRenderer.on("sync-status", (_, data) => {
-      callback(data);
-    });
-  },
+  removeAllListeners: (channel) =>
+    ipcRenderer.removeAllListeners(channel),
 });
-
-

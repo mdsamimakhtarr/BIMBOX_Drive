@@ -1,11 +1,14 @@
-const { app, BrowserWindow, ipcMain, dialog } = require("electron");
+const { app, BrowserWindow } = require("electron");
 const path = require("path");
 const chokidar = require("chokidar");
 const fs = require("fs");
+const { ipcMain } = require("electron");
+const FileModel = require("./models/File");
+const connectDB = require("./db");
 
-const { uploadFile, deleteFile } = require("./cloudinary");
 
-// Sync folder
+
+// Sync folder path
 const SYNC_DIR = path.join(__dirname, "..", "BIMBOX");
 
 let mainWindow;
@@ -27,142 +30,87 @@ function createWindow() {
   startSyncWatcher();
 }
 
-/* ---------------- FILE SELECT DIALOG ---------------- */
-ipcMain.handle("select-file", async () => {
-  const result = await dialog.showOpenDialog({
-    properties: ["openFile"],
-    filters: [
-      { name: "Supported Files", extensions: ["txt", "pdf", "docx"] },
-    ],
-  });
 
-  if (result.canceled) return null;
-
-  const selectedPath = result.filePaths[0];
-  const fileName = path.basename(selectedPath);
-  const fileBuffer = fs.readFileSync(selectedPath);
-
-  return {
-    name: fileName,
-    data: fileBuffer,
-  };
+ipcMain.on("mark-synced", (event, filePath) => {
+  console.log("Marking Synced:", filePath);
+  setSynced(filePath);
 });
 
-/* ---------------- IPC SAVE FILE ---------------- */
-ipcMain.handle("save-file", async (_, file) => {
-  try {
-    if (!fs.existsSync(SYNC_DIR)) {
-      fs.mkdirSync(SYNC_DIR, { recursive: true });
-    }
-
-    const filePath = path.join(SYNC_DIR, file.name);
-
-    fs.writeFileSync(filePath, file.data);
-
-    return { success: true };
-  } catch (err) {
-    console.error("Save error:", err);
-    return { success: false, error: err.message };
-  }
-});
-
-/* ---------------- IPC HELPER ---------------- */
-function sendStatus(data) {
-  if (mainWindow && mainWindow.webContents) {
-    mainWindow.webContents.send("sync-status", data);
-  }
-}
 
 /* ---------------- WATCHER ---------------- */
 function startSyncWatcher() {
+  // Ensure folder exists
   if (!fs.existsSync(SYNC_DIR)) {
     fs.mkdirSync(SYNC_DIR, { recursive: true });
   }
 
-  console.log("Watching:", SYNC_DIR);
+  console.log("Watching folder:", SYNC_DIR);
 
   const watcher = chokidar.watch(SYNC_DIR, {
     persistent: true,
     ignoreInitial: false,
+    usePolling: true,
     depth: 99,
     ignored: /\.(🔄|✅|❌)$/,
   });
 
-  // 🆕 New File
+  // New file added
   watcher.on("add", (filePath) => {
-    handleUpload(filePath, "added");
-  });
+    if (!isValidFile(filePath)) return;
 
-  // 🆕 Modified File
-  watcher.on("change", (filePath) => {
-    handleUpload(filePath, "changed");
-  });
-
-  watcher.on("unlink", handleDelete);
-}
-
-/* ---------------- UPLOAD ---------------- */
-async function handleUpload(filePath, type = "added") {
-  if (!isValidFile(filePath)) return;
-
-  try {
-    console.log("Uploading:", filePath);
-
-    // 🆕 If file modified → first show "file-changed"
-    if (type === "changed") {
-      sendStatus({ file: filePath, status: "file-changed" });
-
-      // Small delay so user can see change state
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-    }
+    console.log("File Added:", filePath);
 
     setSyncing(filePath);
-    sendStatus({ file: filePath, status: "syncing" });
 
-    await uploadFile(filePath);
-
-    setSynced(filePath);
-    sendStatus({ file: filePath, status: "success" });
-
-  } catch (err) {
-    console.error("Upload error:", err);
-
-    setError(filePath);
     sendStatus({
       file: filePath,
-      status: "error",
-      message: err.message,
+      status: "added",
     });
-  }
-}
+  });
 
-/* ---------------- DELETE ---------------- */
-async function handleDelete(filePath) {
-  if (
-    filePath.endsWith(".🔄") ||
-    filePath.endsWith(".❌") ||
-    filePath.endsWith(".✅")
-  ) return;
+// New code  file modify and send status to DB 
+watcher.on("change", async (filePath) => {
+  if (!isValidFile(filePath)) return;
+
+  console.log("File Changed:", filePath);
 
   try {
-    console.log("Deleting:", filePath);
+    // change status in DB
+    await FileModel.findOneAndUpdate(
+      { path: filePath },
+      { status: "changed" }
+    );
 
-    await deleteFile(filePath);
-    clearStatus(filePath);
-
-    sendStatus({ file: filePath, status: "deleted" });
+    console.log("DB Updated to changed");
 
   } catch (err) {
-    console.error("Delete error:", err);
+    console.error("DB update failed:", err);
+  }
+
+  setSyncing(filePath);
+
+  sendStatus({
+    file: filePath,
+    status: "changed",
+  });
+});
+
+  // File deleted
+  watcher.on("unlink", (filePath) => {
+    if (!isValidFile(filePath)) return;
+
+    console.log("File Deleted:", filePath);
+
+    clearStatus(filePath);
 
     sendStatus({
       file: filePath,
-      status: "delete-error",
+      status: "deleted",
     });
-  }
+  });
 }
 
-/* ---------------- STATUS FILE HELPERS ---------------- */
+/* ---------------- STATUS HELPERS ---------------- */
 function setSyncing(filePath) {
   clearStatus(filePath);
   fs.writeFileSync(filePath + ".🔄", "");
@@ -180,8 +128,10 @@ function setError(filePath) {
 
 function clearStatus(filePath) {
   [".🔄", ".❌", ".✅"].forEach((ext) => {
-    const f = filePath + ext;
-    if (fs.existsSync(f)) fs.unlinkSync(f);
+    const statusFile = filePath + ext;
+    if (fs.existsSync(statusFile)) {
+      fs.unlinkSync(statusFile);
+    }
   });
 }
 
@@ -195,13 +145,25 @@ function isValidFile(filePath) {
     filePath.endsWith(".🔄") ||
     filePath.endsWith(".❌") ||
     filePath.endsWith(".✅")
-  ) return false;
+  )
+    return false;
 
   return true;
 }
 
-/* ---------------- APP READY ---------------- */
-app.whenReady().then(createWindow);
+/* ---------------- SEND STATUS TO REACT ---------------- */
+function sendStatus(data) {
+  if (mainWindow && mainWindow.webContents) {
+    mainWindow.webContents.send("sync-status", data);
+  }
+}
+
+// when app ready 
+app.whenReady().then(async () => {
+  await connectDB();  // DB connect for status showing after  logout 
+  createWindow();
+});
+
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") {

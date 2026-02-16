@@ -57,6 +57,72 @@
 
 //  _______________________________________________   New code  ___________________________________________________
 
+// const cloudinary = require("cloudinary").v2;
+// const path = require("path");
+
+// cloudinary.config({
+//   cloud_name: "dcl1j74rg",
+//   api_key: "846647949251922",
+//   api_secret: "pFikHn29PUgIQpMyRcCnVh6ZTy0",
+// });
+
+// //  Correct Public ID generator
+// function getPublicId(filePath) {
+//   const fileName = path.basename(filePath, path.extname(filePath));
+//   return `BIMBOX/${fileName}`;
+// }
+
+// // Upload in cloud
+// exports.uploadFile = async (filePath) => {
+//   try {
+//     const publicId = getPublicId(filePath);
+
+//     console.log("Uploading to Cloudinary:", publicId);
+
+//     const result = await cloudinary.uploader.upload(filePath, {
+//       resource_type: "raw",
+//       public_id: publicId,
+//       overwrite: true,
+//     });
+
+//     console.log("Uploaded:", result.secure_url);
+
+//     return result;
+
+//   } catch (error) {
+//     console.error("Cloudinary Upload Error:", error);
+//     throw error;
+//   }
+// };
+
+
+// // exports.deleteFile = async (filePath) => {
+// //   const publicId = getPublicId(filePath);
+
+// //   console.log("Deleting from Cloudinary:", publicId);
+
+// //   const result = await cloudinary.uploader.destroy(publicId, {
+// //     resource_type: "raw",
+// //   });
+
+// //   console.log("Cloudinary delete result:", result);
+// // };
+
+
+
+// // delete from cloud 
+// exports.deleteFile = async (fileName) => {
+//   const publicId = `BIMBOX/${fileName.replace(/\.[^/.]+$/, "")}`;
+
+//   console.log("Deleting from Cloudinary:", publicId);
+
+//   return await cloudinary.uploader.destroy(publicId, {
+//     resource_type: "raw",
+//   });
+// };
+
+
+
 
 const cloudinary = require("cloudinary").v2;
 const path = require("path");
@@ -67,48 +133,43 @@ cloudinary.config({
   api_secret: "pFikHn29PUgIQpMyRcCnVh6ZTy0",
 });
 
-const SYNC_ROOT = "BIMBOX";
-
+/* ---------------- PUBLIC ID ---------------- */
 function getPublicId(filePath) {
-  let relativePath = filePath.split(SYNC_ROOT)[1];
-
-  // Windows path fix
-  relativePath = relativePath.replace(/\\/g, "/");
-
-  if (relativePath.startsWith("/")) {
-    relativePath = relativePath.slice(1);
-  }
-
-  return `${SYNC_ROOT}/${relativePath}`;
+  return path.basename(filePath, path.extname(filePath));
 }
 
-// Upload in cloud 
+/* ---------------- UPLOAD ---------------- */
 exports.uploadFile = async (filePath) => {
-  const publicId = getPublicId(filePath);
+  try {
+    const publicId = getPublicId(filePath);
 
-  console.log("Uploading to Cloudinary:", publicId);
+    console.log("Uploading to Cloudinary:", publicId);
 
-  await cloudinary.uploader.upload(filePath, {
-    resource_type: "raw",  // all type of file will be uploaded 
-    public_id: publicId,
-    overwrite: true,
-  });
+    const result = await cloudinary.uploader.upload(filePath, {
+      resource_type: "raw",
+      folder: "BIMBOX",        
+      public_id: publicId,    
+      overwrite: true,        
+      invalidate: true,         
+    });
 
-  console.log("Uploaded:", publicId);
+    console.log("Uploaded:", result.secure_url);
+
+    return result;
+  } catch (error) {
+    console.error("Cloudinary Upload Error:", error);
+    throw error;
+  }
 };
 
-
-// Delete from cloud
-exports.deleteFile = async (filePath) => {
-  const publicId = getPublicId(filePath);
+/* ---------------- DELETE ---------------- */
+exports.deleteFile = async (fileName) => {
+  const publicId = `BIMBOX/${fileName.replace(/\.[^/.]+$/, "")}`;
 
   console.log("Deleting from Cloudinary:", publicId);
 
-  const result = await cloudinary.uploader.destroy(publicId,  {
+  return await cloudinary.uploader.destroy(publicId, {
     resource_type: "raw",
+    invalidate: true,
   });
-
-  console.log("Cloudinary delete result:", result);
 };
-
-
