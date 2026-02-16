@@ -37,3 +37,7 @@ coverage/
 # Temporary files
 *.tmp
 *.log
+
+node_modules/
+electron/node_modules/
+dist/
