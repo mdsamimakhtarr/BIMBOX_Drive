@@ -34,8 +34,8 @@ exports.uploadByPath = async (req, res) => {
     let existing = await File.findOne({ name: fileName });
 
     if (existing) {
-      existing.version += 1;  // increment file version while updating a new version 
-      existing.status = "success";   // show success after syncing
+      existing.version += 1;         // increment file version while updating a new version 
+      existing.status = "success";  // show success after syncing
       existing.cloudinaryUrl = result.secure_url;
       await existing.save();
     } else {
@@ -62,9 +62,7 @@ exports.uploadByPath = async (req, res) => {
     });
   }
 };
-
-
-//delete file api
+// delete file API 
 
 exports.deleteFile = async (req, res) => {
   try {
@@ -79,6 +77,27 @@ exports.deleteFile = async (req, res) => {
       });
     }
 
+    //  Local Folder Path
+    const folderPath = "D:\\BIMBOX-Desktop\\BIMBOX";
+    const localFilePath = path.join(folderPath, name);
+
+    // Delete Status Files First
+    const statusExtensions = [".🔄", ".❌", ".✅"];
+
+    statusExtensions.forEach((ext) => {
+      const statusFile = localFilePath + ext;
+      if (fs.existsSync(statusFile)) {
+        fs.unlinkSync(statusFile);
+        console.log("Deleted status file:", statusFile);
+      }
+    });
+
+    // Delete Actual File
+    if (fs.existsSync(localFilePath)) {
+      fs.unlinkSync(localFilePath);
+      console.log("Local file deleted:", localFilePath);
+    }
+
     // Delete from Cloudinary
     await cloudinary.uploader.destroy(`BIMBOX/${name}`);
 
@@ -91,6 +110,7 @@ exports.deleteFile = async (req, res) => {
     });
 
   } catch (error) {
+    console.error("Delete error:", error);
     res.status(500).json({
       success: false,
       message: error.message,
@@ -98,8 +118,7 @@ exports.deleteFile = async (req, res) => {
   }
 };
 
-// get file controllers api 
-
+//  get file controllers api 
 exports.getFiles = async (req, res) => {
   try {
     const files = await File.find().sort({ updatedAt: -1 });
@@ -109,9 +128,7 @@ exports.getFiles = async (req, res) => {
   }
 };
 
-
 // file uploaded 
-
 exports.uploadFile = async (req, res) => {
   try {
     if (!req.file) {
@@ -135,10 +152,9 @@ exports.uploadFile = async (req, res) => {
       await existing.save();
     } else {
       await File.create({
-        name: req.file.originalname,
+        name: req.file.originalname,    
         // path: req.file.path,
         path: path.join("D:/BIMBOX-Desktop/BIMBOX", req.file.originalname),
-
         version: 1,
         status: "success",
         cloudinaryUrl: result.secure_url,
@@ -157,7 +173,6 @@ exports.uploadFile = async (req, res) => {
     });
   }
 };
-
 // sync file Api 
 exports.syncFile = async (req, res) => {
   try {
@@ -171,7 +186,7 @@ exports.syncFile = async (req, res) => {
         message: "File not found",
       });
     }
-
+    
     const result = await cloudinary.uploader.upload(file.path, {
       resource_type: "auto",
       folder: "BIMBOX",
@@ -197,12 +212,7 @@ exports.syncFile = async (req, res) => {
   }
 };
 
-
-
-
 /* Api for testing
-
-
 http://localhost:5000/api/files  // Get 
 
 http://localhost:5000/api/files/upload-path  // psot 

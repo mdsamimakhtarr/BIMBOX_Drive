@@ -9,4 +9,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
 
   removeAllListeners: (channel) =>
     ipcRenderer.removeAllListeners(channel),
+
+   //downlaod synced files when user login in another system
+ downloadSyncedFiles: () =>
+    ipcRenderer.invoke("download-synced-files"),
+   
 });

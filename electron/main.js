@@ -5,8 +5,7 @@ const fs = require("fs");
 const { ipcMain } = require("electron");
 const FileModel = require("./models/File");
 const connectDB = require("./db");
-
-
+const axios = require("axios");
 
 // Sync folder path
 const SYNC_DIR = path.join(__dirname, "..", "BIMBOX");
@@ -36,8 +35,60 @@ ipcMain.on("mark-synced", (event, filePath) => {
   setSynced(filePath);
 });
 
+// code for autodownload when user login in another system and create auto folder 
+ipcMain.handle("download-synced-files", async () => {
+  try {
+    console.log("Download synced files called");
 
-/* ---------------- WATCHER ---------------- */
+    isAutoDownloading = true;   //  START BLOCKING WATCHER
+
+    const response = await axios.get("http://localhost:5000/api/files");
+
+    const syncedFiles = response.data.filter(
+      (file) => file.status === "success"
+    );
+
+    if (syncedFiles.length === 0) {
+      console.log("No synced files found");
+      isAutoDownloading = false;
+      return;
+    }
+
+    const folderPath = "D:/BIMBOX-Desktop/BIMBOX";
+
+    if (!fs.existsSync(folderPath)) {
+      fs.mkdirSync(folderPath, { recursive: true });
+      console.log("BIMBOX folder created");
+    }
+
+    for (let file of syncedFiles) {
+      if (!file.cloudinaryUrl) continue;
+
+      const fileResponse = await axios.get(file.cloudinaryUrl, {
+        responseType: "arraybuffer",
+      });
+
+      const filePath = path.join(folderPath, file.name);
+
+      fs.writeFileSync(filePath, fileResponse.data);
+
+      console.log("Saved at:", filePath);
+    }
+
+    console.log("All synced files downloaded successfully");
+
+    setTimeout(() => {
+      isAutoDownloading = false;   // UNBLOCK AFTER DOWNLOAD
+      console.log("Auto download completed — watcher enabled");
+    }, 1000);
+
+  } catch (err) {
+    isAutoDownloading = false;
+    console.error("Auto download failed:", err.message);
+  }
+});
+
+//watcher 
 function startSyncWatcher() {
   // Ensure folder exists
   if (!fs.existsSync(SYNC_DIR)) {
@@ -55,27 +106,30 @@ function startSyncWatcher() {
   });
 
   // New file added
-  watcher.on("add", (filePath) => {
-    if (!isValidFile(filePath)) return;
+ watcher.on("add", (filePath) => {
+  if (isAutoDownloading) return;   //  NEW LINE
 
-    console.log("File Added:", filePath);
+  if (!isValidFile(filePath)) return;
 
-    setSyncing(filePath);
+  console.log("File Added:", filePath);
 
-    sendStatus({
-      file: filePath,
-      status: "added",
-    });
+  setSyncing(filePath);
+
+  sendStatus({
+    file: filePath,
+    status: "added",
   });
+});
 
 // New code  file modify and send status to DB 
 watcher.on("change", async (filePath) => {
+  if (isAutoDownloading) return;   
+
   if (!isValidFile(filePath)) return;
 
   console.log("File Changed:", filePath);
 
   try {
-    // change status in DB
     await FileModel.findOneAndUpdate(
       { path: filePath },
       { status: "changed" }

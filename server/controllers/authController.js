@@ -2,8 +2,7 @@ const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
-const JWT_SECRET = "bimbox_secret_key"; // later move to .env
-
+const JWT_SECRET = "bimbox_secret_key";
 // register Api for login
 exports.register = async (req, res) => {
   try {
@@ -15,7 +14,6 @@ exports.register = async (req, res) => {
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
-
     await User.create({
       name,
       email,
@@ -27,6 +25,7 @@ exports.register = async (req, res) => {
     res.status(500).json({ message: " Server error " });
   }
 };
+
 
 // login Api 
 exports.login = async (req, res) => {
@@ -62,7 +61,7 @@ exports.login = async (req, res) => {
   }
 };
 
-//logout 
+// logout 
 exports.logout = async (req, res) => {
   try {
     res.json({ message: "Logout successful" });

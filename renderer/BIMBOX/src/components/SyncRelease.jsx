@@ -1,5 +1,4 @@
 
-
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { FiUpload, FiTrash2, FiLoader } from "react-icons/fi";
@@ -25,6 +24,10 @@ export default function SyncRelease() {
 
   useEffect(() => {
     fetchFiles();
+    // autodownload for login
+     if(window.electronAPI){
+      window.electronAPI.downloadSyncedFiles();
+     }
   }, []);
 
   useEffect(() => {
@@ -227,9 +230,7 @@ const handleLogout = async () => {
           )}
         </tbody>
       </table>
-    </div>
-
-    
+    </div> 
   );
 }
 

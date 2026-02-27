@@ -41,3 +41,6 @@ coverage/
 node_modules/
 electron/node_modules/
 dist/
+
+# Ignore node_modules in all subfolders
+**/node_modules/

@@ -22,7 +22,7 @@ const handleSubmit = async () => {
 
     if (isLogin) {
       //  Login me sirf email + password bhejo
-      const res = await axios.post(`${API}/login`, {
+        const res = await axios.post(`${API}/login`, {
         email: form.email,
         password: form.password,
       });
@@ -33,7 +33,7 @@ const handleSubmit = async () => {
       onLogin(res.data.user);
 
     } else {
-      //  Register me name + email + password bhejo
+      //  Register me name + email + password
       await axios.post(`${API}/register`, {
         name: form.name,
         email: form.email,
@@ -62,11 +62,12 @@ const handleSubmit = async () => {
     >
       <div
         style={{
-          width: "350px",
-          padding: "30px",
-          borderRadius: "10px",
+          width: "340px",
+          padding: "50px",
+          borderRadius: "20px",
           backgroundColor: "#ffffff",
           boxShadow: "0 0 15px rgba(0,0,0,0.1)",
+          height:"350px",
         }}
       >
         <h2 style={{ textAlign: "center", marginBottom: "20px" }}>
@@ -113,7 +114,7 @@ const handleSubmit = async () => {
           style={{
             width: "100%",
             padding: "10px",
-            backgroundColor: "#007bff",
+            backgroundColor: "#0173ed",
             color: "#fff",
             border: "none",
             borderRadius: "5px",
@@ -147,5 +148,5 @@ const inputStyle = {
   padding: "10px",
   marginBottom: "10px",
   borderRadius: "5px",
-  border: "1px solid #ccc",
+  border: "2px solid #ccc",
 };
