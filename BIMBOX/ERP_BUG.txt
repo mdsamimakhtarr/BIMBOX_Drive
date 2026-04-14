@@ -1,0 +1,9 @@
+1.teacher, student dashboard update password is not working.
+2.chat screen having bug.(change offline in to last seen and time.)
+3.Add a assignment bar both teacher and student panel. having notifications system.
+4.change notification from side bar to top right corner navbar(in all panel).
+5.change profile section from left side bar to bottom side bar.(in all panel)
+6.add a exam panel in student section & on that he can see the result too.
+7.Finish the placement panel In amin section.
+
+kwqdijqwndskfgeqwihrueqhruiqhu

@@ -1,0 +1,146 @@
+👑 1️⃣ Admin Dashboard Features
+
+Admin = System ka owner / super control
+
+📊 Dashboard Overview
+
+Total Students
+
+Total Teachers
+
+Total Courses
+
+Total Subjects
+
+Attendance Summary (Overall %)
+
+🧑‍🎓 Student Management
+
+Add Student
+
+Edit Student
+
+Delete Student
+
+Assign Course / Year / Section
+
+👨‍🏫 Teacher Management
+
+Add Teacher
+
+Assign Subject
+
+Manage Teacher Role
+
+📚 Subject Management
+
+Add Subject
+
+Assign Teacher to Subject
+
+📅 Attendance Control
+
+View All Attendance
+
+Filter by Date / Course / Subject
+
+Generate Attendance Report
+
+🔐 Role Management
+
+Change user role
+
+Activate / Deactivate user
+
+👨‍🏫 2️⃣ Teacher Dashboard Features
+
+Teacher = Attendance handle karega
+
+📊 Dashboard Overview
+
+Assigned Subjects
+
+Today’s Classes
+
+Attendance Summary
+
+📅 Mark Attendance
+
+Select Subject
+
+Select Date
+
+Mark Present / Absent
+
+Update Attendance
+
+📈 View Reports
+
+Subject-wise attendance
+
+Student-wise attendance
+
+Monthly report
+
+👨‍🎓 3️⃣ Student Dashboard Features
+
+Student = Apna data dekhega
+
+📊 Dashboard Overview
+
+Total Classes
+
+Total Present
+
+Total Absent
+
+Attendance Percentage
+
+📈 Graph Section
+
+Subject-wise Attendance (Bar Chart)
+
+Present vs Absent (Pie Chart)
+
+Monthly Trend (Line Chart)
+
+📅 Attendance History
+
+Date wise record
+
+Subject wise record
+
+👤 Profile
+
+View Personal Info
+
+Change Password
+
+🌐 4️⃣ Normal User (Public Website Visitor)
+
+Login nahi karega.
+
+Features:
+
+View Home Page
+
+About College
+
+Courses
+
+Faculty
+
+Contact
+
+Gallery
+
+❌ No attendance access
+❌ No dashboard
+❌ No student data
+
+🔥 Simple Table Summary
+Role	Access Level	Main Work
+Admin	Full Control	Manage system
+Teacher	Limited Control	Mark Attendance
+Student	View Only	Check attendance
+Public User	Website Only	View info

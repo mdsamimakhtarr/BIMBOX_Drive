@@ -3,6 +3,24 @@ const cloudinary = require("../config/cloudinary");
 const path = require("path");
 const fs = require("fs");
 
+const STATUS_MARKERS = [
+  { suffix: ".\u{1F504}", status: "changed" },
+  { suffix: ".\u{274C}", status: "error" },
+  { suffix: ".\u{2705}", status: "success" },
+];
+
+const detectStatusFromMarkers = (filePath) => {
+  if (!filePath) return null;
+
+  for (const marker of STATUS_MARKERS) {
+    if (fs.existsSync(`${filePath}${marker.suffix}`)) {
+      return marker.status;
+    }
+  }
+
+  return null;
+};
+
 // upload file api
 exports.uploadByPath = async (req, res) => {
   try {
@@ -122,7 +140,21 @@ exports.deleteFile = async (req, res) => {
 exports.getFiles = async (req, res) => {
   try {
     const files = await File.find().sort({ updatedAt: -1 });
-    res.json(files);
+
+    const filesWithResolvedStatus = await Promise.all(
+      files.map(async (file) => {
+        const resolvedStatus = detectStatusFromMarkers(file.path);
+
+        if (resolvedStatus && file.status !== resolvedStatus) {
+          file.status = resolvedStatus;
+          await file.save();
+        }
+
+        return file;
+      })
+    );
+
+    res.json(filesWithResolvedStatus);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -205,6 +237,44 @@ exports.syncFile = async (req, res) => {
 
   } catch (error) {
     console.error("Sync error:", error);
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+// update file status api
+exports.updateFileStatus = async (req, res) => {
+  try {
+    const { name } = req.params;
+    const { status } = req.body;
+
+    if (!status) {
+      return res.status(400).json({
+        success: false,
+        message: "status is required",
+      });
+    }
+
+    const file = await File.findOne({ name });
+
+    if (!file) {
+      return res.status(404).json({
+        success: false,
+        message: "File not found",
+      });
+    }
+
+    file.status = status;
+    await file.save();
+
+    res.json({
+      success: true,
+      message: "File status updated",
+      file,
+    });
+  } catch (error) {
     res.status(500).json({
       success: false,
       message: error.message,

@@ -3,14 +3,13 @@ const path = require("path");
 const chokidar = require("chokidar");
 const fs = require("fs");
 const { ipcMain } = require("electron");
-const FileModel = require("./models/File");
-const connectDB = require("./db");
 const axios = require("axios");
 
 // Sync folder path
 const SYNC_DIR = path.join(__dirname, "..", "BIMBOX");
 
 let mainWindow;
+let isAutoDownloading = false;
 
 /* ---------------- CREATE WINDOW ---------------- */
 function createWindow() {
@@ -130,10 +129,10 @@ watcher.on("change", async (filePath) => {
   console.log("File Changed:", filePath);
 
   try {
-    await FileModel.findOneAndUpdate(
-      { path: filePath },
-      { status: "changed" }
-    );
+    const fileName = path.basename(filePath);
+    await axios.patch(`http://localhost:5000/api/files/status/${encodeURIComponent(fileName)}`, {
+      status: "changed",
+    });
 
     console.log("DB Updated to changed");
 
@@ -214,7 +213,6 @@ function sendStatus(data) {
 
 // when app ready 
 app.whenReady().then(async () => {
-  await connectDB();  // DB connect for status showing after  logout 
   createWindow();
 });
 
@@ -224,3 +222,17 @@ app.on("window-all-closed", () => {
     app.quit();
   }
 });
+
+
+/* 
+guideline for starting
+
+1) PS D:\BIMBOX-Desktop\renderer> npm run dev -------> frontend
+2)PS D:\BIMBOX-Desktop\server> npm run dev  ---------> Backend 
+  
+email:mdsamimakhtar01@gmail.com
+pass:1234
+
+
+
+*/
